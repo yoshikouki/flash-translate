@@ -67,7 +67,8 @@ Prefer pure-function tests over mocks of React, the DOM, or Chrome APIs.
 1. Bump `version` in `package.json`; the manifest reads it.
 2. After the bump is on `main`, push the tag `v<version>`.
    `.github/workflows/release.yml` builds the ZIP and publishes a GitHub
-   Release. Only a tag push checks the tag against `package.json`; a manual
-   dispatch does not.
+   Release. Both tag pushes and manual dispatches require the release version
+   to match `package.json` and any existing release tag to point to the commit
+   being built.
 3. This repository does not publish to the Chrome Web Store. Publishing the
    ZIP there is the owner's decision.
