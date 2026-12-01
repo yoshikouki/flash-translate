@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { TranslationAvailabilityStatus } from "@/shared/utils/translator";
+import type { LanguagePairStatus } from "@/shared/utils/translator";
 import {
   translatorManager,
   checkTranslationAvailability,
@@ -16,7 +16,6 @@ interface TranslatorState {
   result: string;
   isLoading: boolean;
   error: Error | null;
-  availability: TranslationAvailabilityStatus;
 }
 
 export function useTranslator({
@@ -27,22 +26,29 @@ export function useTranslator({
     result: "",
     isLoading: false,
     error: null,
-    availability: "available",
   });
+  const [pairAvailability, setPairAvailability] =
+    useState<LanguagePairStatus | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Check availability when language changes
   useEffect(() => {
+    let canceled = false;
     const checkAvailability = async () => {
-      const availability = await checkTranslationAvailability(
+      const status = await checkTranslationAvailability(
         sourceLanguage,
         targetLanguage
       );
-      setState((prev) => ({ ...prev, availability }));
+      if (!canceled) {
+        setPairAvailability({ sourceLanguage, targetLanguage, status });
+      }
     };
 
     checkAvailability();
+    return () => {
+      canceled = true;
+    };
   }, [sourceLanguage, targetLanguage]);
 
   const translate = async (text: string) => {
@@ -124,5 +130,11 @@ export function useTranslator({
     };
   }, []);
 
-  return { ...state, translate, reset };
+  const availability =
+    pairAvailability?.sourceLanguage === sourceLanguage &&
+    pairAvailability.targetLanguage === targetLanguage
+      ? pairAvailability.status
+      : "available";
+
+  return { ...state, availability, translate, reset };
 }
