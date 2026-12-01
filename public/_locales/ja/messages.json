@@ -47,6 +47,9 @@
   "popup_exclusion_ok": {
     "message": "OK"
   },
+  "popup_exclusion_saveFailed": {
+    "message": "除外サイトを保存できませんでした。"
+  },
 
   "popup_source_label": {
     "message": "翻訳元"

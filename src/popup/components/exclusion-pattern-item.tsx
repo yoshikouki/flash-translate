@@ -6,7 +6,7 @@ import { getMessage } from "@/shared/utils/i18n";
 
 interface ExclusionPatternItemProps {
   pattern: ExclusionPattern;
-  onPatternChange: (updated: ExclusionPattern) => void;
+  onPatternChange: (updated: ExclusionPattern) => Promise<boolean>;
   onDelete: () => void;
 }
 
@@ -22,14 +22,15 @@ export function ExclusionPatternItem({
     onPatternChange({ ...pattern, enabled: !pattern.enabled });
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     const newPatternValue = editInputRef.current?.value.trim();
     if (!newPatternValue) {
       return;
     }
 
-    onPatternChange({ ...pattern, pattern: newPatternValue });
-    setIsEditing(false);
+    if (await onPatternChange({ ...pattern, pattern: newPatternValue })) {
+      setIsEditing(false);
+    }
   };
 
   const handleCancelEdit = () => {

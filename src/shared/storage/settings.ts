@@ -150,16 +150,18 @@ function isContextValid(): boolean {
   }
 }
 
+async function readStoredSettings(): Promise<TranslationSettings> {
+  const result = await chrome.storage.sync.get([STORAGE_KEY]);
+  return { ...DEFAULT_SETTINGS, ...validateSettings(result[STORAGE_KEY]) };
+}
+
 export async function getSettings(): Promise<TranslationSettings> {
   if (!isContextValid()) {
     return DEFAULT_SETTINGS;
   }
 
   try {
-    const result = await chrome.storage.sync.get([STORAGE_KEY]);
-    const rawSettings = result[STORAGE_KEY];
-    const validatedSettings = validateSettings(rawSettings);
-    return { ...DEFAULT_SETTINGS, ...validatedSettings };
+    return await readStoredSettings();
   } catch (error) {
     log.error("Failed to get settings:", error);
     return DEFAULT_SETTINGS;
@@ -168,17 +170,19 @@ export async function getSettings(): Promise<TranslationSettings> {
 
 export async function saveSettings(
   settings: Partial<TranslationSettings>
-): Promise<void> {
+): Promise<boolean> {
   if (!isContextValid()) {
-    return;
+    return false;
   }
 
   try {
-    const current = await getSettings();
+    const current = await readStoredSettings();
     const updated = { ...current, ...settings };
     await chrome.storage.sync.set({ [STORAGE_KEY]: updated });
+    return true;
   } catch (error) {
     log.error("Failed to save settings:", error);
+    return false;
   }
 }
 

@@ -14,6 +14,9 @@ import { ExclusionPatternItem } from "./exclusion-pattern-item";
 export function ExclusionSettings() {
   const currentTabUrl = useCurrentTabUrl();
   const [patterns, setPatterns] = useState<ExclusionPattern[]>([]);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "failed">(
+    "idle"
+  );
 
   // Load patterns from storage on mount
   useEffect(() => {
@@ -25,8 +28,13 @@ export function ExclusionSettings() {
   }, []);
 
   const savePatterns = async (newPatterns: ExclusionPattern[]) => {
-    setPatterns(newPatterns);
-    await saveSettings({ exclusionPatterns: newPatterns });
+    setSaveStatus("saving");
+    const saved = await saveSettings({ exclusionPatterns: newPatterns });
+    if (saved) {
+      setPatterns(newPatterns);
+    }
+    setSaveStatus(saved ? "idle" : "failed");
+    return saved;
   };
 
   const isCurrentSiteExcluded = currentTabUrl
@@ -43,9 +51,8 @@ export function ExclusionSettings() {
     );
   };
 
-  const handlePatternChange = (updated: ExclusionPattern) => {
+  const handlePatternChange = (updated: ExclusionPattern) =>
     savePatterns(patterns.map((p) => (p.id === updated.id ? updated : p)));
-  };
 
   const handleDelete = (id: string) => {
     savePatterns(patterns.filter((p) => p.id !== id));
@@ -61,12 +68,22 @@ export function ExclusionSettings() {
   };
 
   return (
-    <div className="px-3 py-2.5">
+    <fieldset
+      aria-label={getMessage("popup_exclusion_title")}
+      className="min-w-0 border-0 px-3 py-2.5"
+      disabled={saveStatus === "saving"}
+    >
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm text-gray-700">
           {getMessage("popup_exclusion_title")}
         </span>
       </div>
+
+      {saveStatus === "failed" && (
+        <p className="mb-2 text-xs text-red-600" role="alert">
+          {getMessage("popup_exclusion_saveFailed")}
+        </p>
+      )}
 
       {/* Add current site button */}
       {currentTabUrl && (
@@ -108,6 +125,6 @@ export function ExclusionSettings() {
           ))}
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }
