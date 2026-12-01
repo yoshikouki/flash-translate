@@ -39,6 +39,16 @@ const cases: [string, Partial<SkipContext>, SkipReason | null][] = [
     "same-as-detected-language",
   ],
   [
+    "skips the detected target language even when manual skipping is off",
+    {
+      autoDetectEnabled: true,
+      skipSameLanguage: false,
+      detectedLanguage: "ja",
+      confidence: 0.9,
+    },
+    "same-as-detected-language",
+  ],
+  [
     "translates a low-confidence detection",
     { autoDetectEnabled: true, detectedLanguage: "ja", confidence: 0.3 },
     null,

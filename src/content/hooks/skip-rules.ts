@@ -29,7 +29,7 @@ export interface SkipContext {
  *
  * Skip rules:
  * 1. If auto-detect is enabled and detection is in progress, wait (skip)
- * 2. If auto-detect is enabled and skip same language is on:
+ * 2. If auto-detect is enabled:
  *    - Skip if detected language matches target language (with sufficient confidence)
  * 3. If auto-detect is disabled and skip same language is on:
  *    - Skip if page language matches target language
@@ -53,7 +53,6 @@ export function evaluateSkipRules(context: SkipContext): SkipResult {
   // Rule 2: Auto-detect ON - use detected language for skip check
   if (
     autoDetectEnabled &&
-    skipSameLanguage &&
     detectedLanguage !== null &&
     confidence >= DEFAULT_CONFIDENCE_THRESHOLD &&
     isLanguageMatch(detectedLanguage, targetLanguage)
