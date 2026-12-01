@@ -140,21 +140,6 @@ class LanguageDetectorManager {
       };
     }
   }
-
-  /**
-   * Destroy the cached detector instance and release resources
-   */
-  destroy(): void {
-    if (this.instance) {
-      try {
-        this.instance.destroy();
-      } catch (error) {
-        log.error("Failed to destroy language detector instance:", error);
-      } finally {
-        this.instance = null;
-      }
-    }
-  }
 }
 
 // Singleton instance
