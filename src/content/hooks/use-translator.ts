@@ -52,7 +52,8 @@ export function useTranslator({
 
     // Cancel previous translation if still running
     abortControllerRef.current?.abort();
-    abortControllerRef.current = new AbortController();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setState((prev) => ({
       ...prev,
@@ -65,7 +66,7 @@ export function useTranslator({
       text,
       sourceLanguage,
       targetLanguage,
-      signal: abortControllerRef.current.signal,
+      signal: controller.signal,
     };
 
     const executionResult = await executeStreamingTranslation(
@@ -76,7 +77,9 @@ export function useTranslator({
       }
     );
 
-    // Clean up the controller reference after execution completes
+    if (abortControllerRef.current !== controller) {
+      return;
+    }
     abortControllerRef.current = null;
 
     // Handle aborted translation (new translation started)
@@ -118,9 +121,8 @@ export function useTranslator({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
     };
   }, []);
 
