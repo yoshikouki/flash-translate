@@ -16,14 +16,6 @@ export type ChromeAvailability =
   | "available";
 
 /**
- * Cached translator language pair info
- */
-interface LanguagePair {
-  sourceLanguage: string;
-  targetLanguage: string;
-}
-
-/**
  * Map Chrome API availability status to internal enum
  */
 export function mapAvailabilityStatus(
@@ -58,23 +50,6 @@ export function buildStreamingResult(
   currentParagraph: string
 ): string {
   return [...completedParagraphs, currentParagraph].join("\n\n");
-}
-
-/**
- * Check if cached translator matches the requested language pair
- */
-export function isSameLanguagePair(
-  cached: LanguagePair | null,
-  sourceLanguage: string,
-  targetLanguage: string
-): boolean {
-  if (!cached) {
-    return false;
-  }
-  return (
-    cached.sourceLanguage === sourceLanguage &&
-    cached.targetLanguage === targetLanguage
-  );
 }
 
 /**

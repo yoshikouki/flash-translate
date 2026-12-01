@@ -1,9 +1,26 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkTranslationAvailability } from "./translator";
+import { afterEach, describe, expect, it, vi, it as test } from "vitest";
+import { checkTranslationAvailability, translatorManager } from "./translator";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+test("translates into the requested language when downloads overlap", async () => {
+  vi.stubGlobal("Translator", {
+    availability: async () => "downloadable",
+    create: async ({ targetLanguage }: { targetLanguage: string }) => ({
+      translate: () => (targetLanguage === "ja" ? "こんにちは" : "Bonjour"),
+    }),
+  });
+
+  const japaneseResult = translatorManager.translate("Hello", "en", "ja");
+  const frenchResult = translatorManager.translate("Hello", "en", "fr");
+
+  await expect(Promise.all([japaneseResult, frenchResult])).resolves.toEqual([
+    "こんにちは",
+    "Bonjour",
+  ]);
 });
 
 describe("checkTranslationAvailability", () => {

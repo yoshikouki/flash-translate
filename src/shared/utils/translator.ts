@@ -11,18 +11,11 @@ import {
   createUnavailabilityError,
   createUnsupportedError,
   filterSourceLanguages,
-  isSameLanguagePair,
   mapAvailabilityStatus,
   splitTextIntoParagraphs,
 } from "./translator-utils";
 
 const log = createPrefixedLogger("translator");
-
-interface CachedTranslator {
-  translator: Translator;
-  sourceLanguage: string;
-  targetLanguage: string;
-}
 
 // Our internal availability status (maps from Availability type)
 export type TranslationAvailabilityStatus =
@@ -52,110 +45,66 @@ export async function checkTranslationAvailability(
   }
 }
 
-class TranslatorManager {
-  private instance: CachedTranslator | null = null;
-  private isCreating = false;
-  private pendingRequests: Array<{
-    resolve: (translator: Translator) => void;
-    reject: (error: Error) => void;
-  }> = [];
+async function createTranslator(
+  sourceLanguage: string,
+  targetLanguage: string
+): Promise<Translator> {
+  if (typeof Translator === "undefined") {
+    throw createNotAvailableError();
+  }
 
-  async getTranslator(
+  const availability = await checkTranslationAvailability(
+    sourceLanguage,
+    targetLanguage
+  );
+
+  if (availability === "unsupported") {
+    throw createUnsupportedError();
+  }
+
+  if (availability === "unavailable") {
+    throw createUnavailabilityError(sourceLanguage, targetLanguage);
+  }
+
+  return Translator.create({
+    sourceLanguage,
+    targetLanguage,
+    monitor(m) {
+      const handleProgress = (e: ProgressEvent) => {
+        if (e.lengthComputable) {
+          const progress = (e.loaded / e.total) * 100;
+          log.log(`Model download: ${progress.toFixed(1)}%`);
+        }
+        if (e.loaded === e.total) {
+          m.removeEventListener("downloadprogress", handleProgress);
+        }
+      };
+      m.addEventListener("downloadprogress", handleProgress);
+    },
+  });
+}
+
+class TranslatorManager {
+  private readonly translators = new Map<string, Promise<Translator>>();
+
+  getTranslator(
     sourceLanguage: string,
     targetLanguage: string
   ): Promise<Translator> {
-    // Reuse existing instance if same language pair
-    if (
-      this.instance &&
-      isSameLanguagePair(this.instance, sourceLanguage, targetLanguage)
-    ) {
-      return this.instance.translator;
+    const key = JSON.stringify([sourceLanguage, targetLanguage]);
+    const existing = this.translators.get(key);
+    if (existing) {
+      return existing;
     }
 
-    // Destroy existing instance if different language pair
-    if (this.instance) {
-      try {
-        this.instance.translator.destroy();
-      } catch (error) {
-        log.error("Failed to destroy translator instance:", error);
-      } finally {
-        // Ensure instance reference is cleared even if destroy() throws
-        this.instance = null;
+    const translator = createTranslator(sourceLanguage, targetLanguage).catch(
+      (error: unknown) => {
+        this.translators.delete(key);
+        throw error;
       }
-    }
-
-    // Queue request if already creating
-    if (this.isCreating) {
-      return new Promise((resolve, reject) => {
-        this.pendingRequests.push({ resolve, reject });
-      });
-    }
-
-    this.isCreating = true;
-
-    try {
-      if (typeof Translator === "undefined") {
-        throw createNotAvailableError();
-      }
-
-      // Check availability
-      const availability = await checkTranslationAvailability(
-        sourceLanguage,
-        targetLanguage
-      );
-
-      if (availability === "unsupported") {
-        throw createUnsupportedError();
-      }
-
-      if (availability === "unavailable") {
-        throw createUnavailabilityError(sourceLanguage, targetLanguage);
-      }
-
-      // Create translator instance with download progress monitoring
-      const translator = await Translator.create({
-        sourceLanguage,
-        targetLanguage,
-        monitor(m) {
-          const handleProgress = (e: ProgressEvent) => {
-            if (e.lengthComputable) {
-              const progress = (e.loaded / e.total) * 100;
-              log.log(`Model download: ${progress.toFixed(1)}%`);
-            }
-            // Remove listener when download is complete
-            if (e.loaded === e.total) {
-              m.removeEventListener("downloadprogress", handleProgress);
-            }
-          };
-          m.addEventListener("downloadprogress", handleProgress);
-        },
-      });
-
-      this.instance = {
-        translator,
-        sourceLanguage,
-        targetLanguage,
-      };
-
-      // Resolve pending requests
-      for (const { resolve } of this.pendingRequests) {
-        resolve(translator);
-      }
-      this.pendingRequests = [];
-
-      return translator;
-    } catch (error) {
-      // Reject pending requests with properly typed error
-      const normalizedError =
-        error instanceof Error ? error : new Error(String(error));
-      for (const { reject } of this.pendingRequests) {
-        reject(normalizedError);
-      }
-      this.pendingRequests = [];
-      throw normalizedError;
-    } finally {
-      this.isCreating = false;
-    }
+    );
+    this.translators.set(key, translator);
+    return translator;
   }
 
   async *translateStreaming(
@@ -188,18 +137,6 @@ class TranslatorManager {
   ): Promise<string> {
     const translator = await this.getTranslator(sourceLanguage, targetLanguage);
     return translator.translate(text, { signal });
-  }
-
-  destroy(): void {
-    if (this.instance) {
-      try {
-        this.instance.translator.destroy();
-      } catch (error) {
-        log.error("Failed to destroy translator instance:", error);
-      } finally {
-        this.instance = null;
-      }
-    }
   }
 }
 
