@@ -83,7 +83,7 @@ export function isUrlExcluded(
     // Ensure pattern ends with / or url has / after pattern
     if (url.startsWith(p.pattern)) {
       const nextChar = url[p.pattern.length];
-      return nextChar === undefined || nextChar === "/" || nextChar === "?";
+      return p.pattern.endsWith("/") || nextChar === "/" || nextChar === "?";
     }
     return false;
   });

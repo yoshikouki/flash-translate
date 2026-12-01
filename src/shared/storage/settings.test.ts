@@ -114,6 +114,16 @@ describe("isLanguageMatch", () => {
 });
 
 describe("isUrlExcluded", () => {
+  it.each([
+    ["https://example.com/", "https://example.com/news", true],
+    ["https://example.com/admin/", "https://example.com/admin/users", true],
+    ["https://example.com/admin/", "https://example.com/admin2/users", false],
+  ])("applies the saved rule %s to %s: %s", (pattern, url, expected) => {
+    expect(isUrlExcluded(url, [{ id: "1", pattern, enabled: true }])).toBe(
+      expected
+    );
+  });
+
   const patterns: ExclusionPattern[] = [
     { id: "1", pattern: "https://example.com/admin", enabled: true },
     { id: "2", pattern: "https://disabled.com", enabled: false },
