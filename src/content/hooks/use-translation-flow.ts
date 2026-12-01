@@ -23,7 +23,6 @@ function getCurrentUrl(): string {
 interface TranslationFlowState {
   // Selection
   selection: SelectionInfo | null;
-  isVisible: boolean;
 
   // Languages
   sourceLanguage: string;
@@ -33,7 +32,6 @@ interface TranslationFlowState {
   isDetecting: boolean;
 
   // Display state
-  isLoading: boolean;
   canDisplay: boolean;
   skipResult: SkipResult;
 
@@ -150,7 +148,6 @@ export function useTranslationFlow(): TranslationFlowState {
   return {
     // Selection
     selection,
-    isVisible,
 
     // Languages
     sourceLanguage,
@@ -160,7 +157,6 @@ export function useTranslationFlow(): TranslationFlowState {
     isDetecting,
 
     // Display state
-    isLoading,
     canDisplay,
     skipResult,
 
