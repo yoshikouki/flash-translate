@@ -1,30 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { useLatestRef } from "@/shared/hooks/use-latest-ref";
 
-interface UseDraggableOptions {
-  onDragEnd?: (offset: { x: number; y: number }) => void;
-  /** Pixels to move per arrow key press (default: 10) */
-  keyboardStep?: number;
-}
+const KEYBOARD_STEP = 10;
 
 interface UseDraggableReturn {
   offset: { x: number; y: number };
   isDragging: boolean;
   handleMouseDown: (e: React.MouseEvent) => void;
   handleKeyDown: (e: React.KeyboardEvent) => void;
-  resetOffset: () => void;
 }
 
-export function useDraggable({
-  onDragEnd,
-  keyboardStep = 10,
-}: UseDraggableOptions = {}): UseDraggableReturn {
+export function useDraggable(): UseDraggableReturn {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const startMouseRef = useRef({ x: 0, y: 0 });
   const startOffsetRef = useRef({ x: 0, y: 0 });
-  // Track current offset for mouseup handler without causing effect re-runs
-  const currentOffsetRef = useLatestRef(offset);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -40,36 +29,28 @@ export function useDraggable({
 
     switch (e.key) {
       case "ArrowUp":
-        deltaY = -keyboardStep;
+        deltaY = -KEYBOARD_STEP;
         break;
       case "ArrowDown":
-        deltaY = keyboardStep;
+        deltaY = KEYBOARD_STEP;
         break;
       case "ArrowLeft":
-        deltaX = -keyboardStep;
+        deltaX = -KEYBOARD_STEP;
         break;
       case "ArrowRight":
-        deltaX = keyboardStep;
+        deltaX = KEYBOARD_STEP;
         break;
       case "Escape":
-        resetOffset();
-        onDragEnd?.({ x: 0, y: 0 });
+        setOffset({ x: 0, y: 0 });
         return;
       default:
         return;
     }
 
     e.preventDefault();
-    const newOffset = { x: offset.x + deltaX, y: offset.y + deltaY };
-    setOffset(newOffset);
-    onDragEnd?.(newOffset);
+    setOffset({ x: offset.x + deltaX, y: offset.y + deltaY });
   };
 
-  const resetOffset = () => {
-    setOffset({ x: 0, y: 0 });
-  };
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: currentOffsetRef.current is intentionally excluded - useLatestRef ensures we always have the latest value without causing effect re-runs
   useEffect(() => {
     if (!isDragging) {
       return;
@@ -86,8 +67,6 @@ export function useDraggable({
 
     const handleMouseUp = () => {
       setIsDragging(false);
-      // Use ref to get latest offset without dependency
-      onDragEnd?.(currentOffsetRef.current);
     };
 
     document.addEventListener("mousemove", handleMouseMove);
@@ -97,13 +76,12 @@ export function useDraggable({
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
     };
-  }, [isDragging, onDragEnd]);
+  }, [isDragging]);
 
   return {
     offset,
     isDragging,
     handleMouseDown,
     handleKeyDown,
-    resetOffset,
   };
 }
