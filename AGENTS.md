@@ -1,8 +1,6 @@
 # Flash Translate Agent Guide
 
-This file is the canonical guidance for AI coding agents working in this
-repository. Tool-specific instruction files should link to this file instead of
-duplicating its contents.
+Link tool-specific instructions to this file.
 
 ## Project Overview
 
@@ -17,9 +15,7 @@ later, so that value cannot go lower.
 
 ## Working in the Repository
 
-Scripts live in `package.json`; Ultracite and Biome configuration is the source
-of truth for mechanically checkable style rules. Do not duplicate either in
-agent instructions.
+Use `package.json` for scripts and Ultracite and Biome for style rules.
 
 To test the extension manually, follow "Manual Installation" in `README.md`.
 
