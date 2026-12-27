@@ -26,10 +26,7 @@ interface CachedTranslator {
 
 // Our internal availability status (maps from Availability type)
 export type TranslationAvailabilityStatus =
-  | "available"
-  | "after-download"
-  | "unavailable"
-  | "unsupported";
+  "available" | "after-download" | "unavailable" | "unsupported";
 
 export async function checkTranslationAvailability(
   sourceLanguage: string,
