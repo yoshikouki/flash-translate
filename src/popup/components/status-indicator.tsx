@@ -4,9 +4,7 @@ import type { TranslationAvailabilityStatus } from "@/shared/utils/translator";
 
 // Extend status type to include UI-only states
 type StatusIndicatorStatus =
-  | TranslationAvailabilityStatus
-  | "downloading"
-  | "error";
+  TranslationAvailabilityStatus | "downloading" | "error";
 
 interface StatusIndicatorProps {
   status: StatusIndicatorStatus;

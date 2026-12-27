@@ -10,10 +10,7 @@ const PARAGRAPH_SEPARATOR_REGEX = /(?:\r?\n){2,}/u;
  * Chrome Translator API availability values
  */
 export type ChromeAvailability =
-  | "unavailable"
-  | "downloadable"
-  | "downloading"
-  | "available";
+  "unavailable" | "downloadable" | "downloading" | "available";
 
 /**
  * Cached translator language pair info

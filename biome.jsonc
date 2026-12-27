@@ -60,7 +60,9 @@
         // All short-circuit JSX conditions in this project are booleans.
         "noLeakedRender": "off",
         // A single null comparison intentionally covers null and undefined.
-        "noEqualsToNull": "off"
+        "noEqualsToNull": "off",
+        // The extension targets Chrome only (see minimum_chrome_version in src/manifest.ts).
+        "useBaseline": "off"
       }
     }
   },

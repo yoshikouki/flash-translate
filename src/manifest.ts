@@ -1,7 +1,8 @@
 import { defineManifest } from "@crxjs/vite-plugin";
 import packageJson from "../package.json";
 
-export default defineManifest({
+// TypeScript 7.1 does not infer the paths in content_scripts, so the type argument is explicit.
+export default defineManifest<string>({
   manifest_version: 3,
   name: "__MSG_ext_name__",
   version: packageJson.version,
